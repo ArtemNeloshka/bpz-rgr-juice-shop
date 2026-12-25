@@ -1,0 +1,28 @@
+# Ізольоване розгортання цілі для РГР (Варіант 1 — OWASP Juice Shop)
+# Порт публікується ЛИШЕ на localhost. Зовнішнього маршруту немає.
+#
+#   docker compose up -d
+#   Ціль: http://127.0.0.1:3000
+#
+services:
+  juice-shop:
+    # Для аудиту власного КОДУ беремо складання з джерел (щоб застосувати патчі).
+    # Якщо аналізуєте лише розгорнутий застосунок — можна образ bkimminich/juice-shop.
+    build:
+      context: ../juice-shop        # клон github.com/juice-shop/juice-shop поряд із repo/
+      dockerfile: Dockerfile
+    image: juice-shop-rgr:local
+    container_name: juice-shop-rgr
+    ports:
+      - "127.0.0.1:3000:3000"       # лише локальний інтерфейс, без 0.0.0.0
+    environment:
+      - NODE_ENV=unsafe             # навчальний режим із усіма вправами
+    restart: unless-stopped
+# Примітка щодо ізоляції: складання образу (build) потребує доступу до реєстру npm,
+# тому `internal: true` на етапі build зламає збирання. Порядок для ізоляції:
+#   1) один раз зібрати образ за наявності мережі:  docker compose build
+#   2) від’єднати контейнер від зовнішньої мережі під час роботи:
+#        docker network disconnect bridge juice-shop-rgr
+#      АБО запускати вже зібраний образ у мережі з `internal: true`:
+#        docker run --rm -p 127.0.0.1:3000:3000 --network lab_internal juice-shop-rgr:local
+# Публікація порту лише на 127.0.0.1 вже не дає доступу ззовні хоста.

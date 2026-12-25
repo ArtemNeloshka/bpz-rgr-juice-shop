@@ -1,0 +1,6 @@
+node_modules/
+artifacts/*
+!artifacts/.gitkeep
+specs/fixtures/sample_hash.txt
+*.sarif
+.DS_Store

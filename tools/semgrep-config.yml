@@ -1,0 +1,48 @@
+# Користувацькі правила Semgrep під профіль «контроль доступу та автентифікація».
+rules:
+  - id: hardcoded-jwt-secret
+    languages: [javascript, typescript]
+    message: >
+      Жорстко закодований секрет/ключ підпису JWT. Має зберігатися поза кодом
+      (змінні середовища, секрет-сховище). CWE-798.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: |
+              jwt.sign($P, "...", ...)
+          - pattern: |
+              const $K = "..."
+            # supplement with metavariable-regex for key-like names
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i)(secret|privatekey|jwt.?key|signing.?key)
+
+  - id: weak-hash-md5-sha1
+    languages: [javascript, typescript]
+    message: >
+      Використання MD5/SHA-1 для зберігання паролів. Потрібен Argon2id/bcrypt/scrypt
+      із сіллю. CWE-916 / CWE-327.
+    severity: ERROR
+    pattern-either:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+
+  - id: sql-string-concatenation
+    languages: [javascript, typescript]
+    message: >
+      Конкатенація рядків у SQL-запиті — ризик SQL-ін’єкції. Використовуйте
+      параметризовані запити / ORM-прив’язки. CWE-89.
+    severity: ERROR
+    pattern-either:
+      - pattern: $DB.query("..." + $X)
+      - pattern: $DB.sequelize.query("..." + $X)
+
+  - id: missing-authz-check
+    languages: [javascript, typescript]
+    message: >
+      Маршрут змінює/читає ресурс за ідентифікатором без перевірки належності
+      поточному користувачеві — можливий IDOR / порушення контролю доступу.
+      Перевірте авторизацію. CWE-639 / CWE-284.
+    severity: WARNING
+    pattern: |
+      $APP.$M($ROUTE, ($REQ, $RES) => { ... $MODEL.findByPk($REQ.params.$ID) ... })
